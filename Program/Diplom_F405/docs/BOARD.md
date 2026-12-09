@@ -1,0 +1,2 @@
+STM32F405RGT6, HSE 8 МГц, ядро 168 МГц. TIM2 1 МГц. В PCB/diplom.zip производственные Gerber, сверловка и список цепей. Отдельного schem.pdf в дереве нет. Основа распиновки — корневой AGENTS.md и конфигурация проекта.
+J3 UART PA2/PA3; J4 CLI PC6/PC7; J9 RS485 PB10/PB11, DIR PA8; J5 SPI1 PA4..7, READY PC5; J6 SPI2 PB12..15, READY PC4; J7 I2C PB6/PB7; J8 CAN PB8/PB9. PB0/PB1 LED. J11 PC0..3 маркеры. DIP1/2 терминаторы CAN/RS485, DIP3/4 подтяжки I2C. Один master. У тестового узла C входы пассивны. SWD и NRST зарезервированы.
