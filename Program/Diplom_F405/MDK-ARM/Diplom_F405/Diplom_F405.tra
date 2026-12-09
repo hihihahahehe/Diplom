@@ -1,0 +1,53 @@
+*** Creating Trace Output File 'Diplom_F405\Diplom_F405.tra' Ok.
+### Preparing for ADS-LD.
+### Creating ADS-LD Command Line
+### List of Objects: adding '"diplom_f405\startup_stm32f405xx.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_it.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_msp.o"'
+### List of Objects: adding '"diplom_f405\gpio.o"'
+### List of Objects: adding '"diplom_f405\main.o"'
+### List of Objects: adding '"diplom_f405\tim.o"'
+### List of Objects: adding '"diplom_f405\spi.o"'
+### List of Objects: adding '"diplom_f405\rng.o"'
+### List of Objects: adding '"diplom_f405\can.o"'
+### List of Objects: adding '"diplom_f405\i2c.o"'
+### List of Objects: adding '"diplom_f405\crc.o"'
+### List of Objects: adding '"diplom_f405\usart.o"'
+### List of Objects: adding '"diplom_f405\system_stm32f4xx.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_cortex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_tim_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_pwr.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_flash.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_gpio.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_flash_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_flash_ramfunc.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_tim.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_dma.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_pwr_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_rcc_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_rcc.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_dma_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_crc.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_can.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_i2c.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_rng.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_i2c_ex.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_spi.o"'
+### List of Objects: adding '"diplom_f405\stm32f4xx_hal_uart.o"'
+### ADS-LD Command completed:
+--cpu Cortex-M4.fp "diplom_f405\startup_stm32f405xx.o" "diplom_f405\stm32f4xx_it.o" "diplom_f405\stm32f4xx_hal_msp.o" "diplom_f405\gpio.o" "diplom_f405\main.o" "diplom_f405\tim.o" "diplom_f405\spi.o" "diplom_f405\rng.o" "diplom_f405\can.o" "diplom_f405\i2c.o" "diplom_f405\crc.o" "diplom_f405\usart.o" "diplom_f405\system_stm32f4xx.o" "diplom_f405\stm32f4xx_hal_cortex.o" "diplom_f405\stm32f4xx_hal_tim_ex.o" "diplom_f405\stm32f4xx_hal_pwr.o" "diplom_f405\stm32f4xx_hal_flash.o" "diplom_f405\stm32f4xx_hal_gpio.o" "diplom_f405\stm32f4xx_hal_flash_ex.o" "diplom_f405\stm32f4xx_hal_flash_ramfunc.o" "diplom_f405\stm32f4xx_hal.o" "diplom_f405\stm32f4xx_hal_tim.o" "diplom_f405\stm32f4xx_hal_dma.o" "diplom_f405\stm32f4xx_hal_pwr_ex.o" "diplom_f405\stm32f4xx_hal_rcc_ex.o" "diplom_f405\stm32f4xx_hal_rcc.o" "diplom_f405\stm32f4xx_hal_dma_ex.o" "diplom_f405\stm32f4xx_hal_crc.o" "diplom_f405\stm32f4xx_hal_can.o" "diplom_f405\stm32f4xx_hal_i2c.o" "diplom_f405\stm32f4xx_hal_rng.o" "diplom_f405\stm32f4xx_hal_i2c_ex.o" "diplom_f405\stm32f4xx_hal_spi.o" "diplom_f405\stm32f4xx_hal_uart.o" 
+--library_type=microlib --strict --scatter "Diplom_F405\Diplom_F405.sct" 
+--diag_suppress=L6329 --summary_stderr --info summarysizes --map --xref --callgraph --symbols 
+--info sizes --info totals --info unused --info veneers 
+ --list "Diplom_F405.map" -o Diplom_F405\Diplom_F405.axf### Preparing Environment (PrepEnvAds)
+### ADS-LD Output File: 'Diplom_F405\Diplom_F405.axf'
+### ADS-LD Command File: 'Diplom_F405\Diplom_F405.lnp'
+### Checking for dirty Components...
+### Creating CmdFile 'Diplom_F405\Diplom_F405.lnp', Handle=0x0000091C
+### Writing '.lnp' file
+### ADS-LD Command file 'Diplom_F405\Diplom_F405.lnp' is ready.
+### ADS-LD: About to start ADS-LD Thread.
+### ADS-LD: executed with 0 errors
+### Updating obj list
+### LDADS_file() completed.
