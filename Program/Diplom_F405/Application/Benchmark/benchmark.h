@@ -19,6 +19,7 @@ int benchmark_running(void);
 int benchmark_due(uint32_t now_us);
 int benchmark_expired(uint32_t now_us);
 void benchmark_sent(uint32_t now_us, uint16_t object_bytes);
+void benchmark_reject_observed(void);
 void benchmark_finish(int outcome, uint32_t now_us);
 void benchmark_crypto(uint32_t cycles);
 void benchmark_crypto_verify(uint32_t cycles);

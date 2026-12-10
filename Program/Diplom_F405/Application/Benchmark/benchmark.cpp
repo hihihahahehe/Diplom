@@ -119,6 +119,9 @@ void benchmark_sent(uint32_t now, uint16_t bytes) {
     ++run.sent;
     run.object_total += bytes;
 }
+void benchmark_reject_observed(void) {
+    if (run.running && run.in_flight && run.submitted) ++run.rejected;
+}
 void benchmark_finish(int outcome, uint32_t now) {
     if (!run.running || !run.in_flight) return;
     tick(now);

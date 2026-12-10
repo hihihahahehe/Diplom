@@ -46,6 +46,7 @@ int main() {
     benchmark_crypto_verify(100);
     benchmark_sent(t+2,44);
     benchmark_sent(t+3,44);
+    benchmark_reject_observed();
     benchmark_finish(BM_ACCEPT,t+100);
     assert(!benchmark_due(t+49999) && benchmark_due(t+50000));
     benchmark_crypto(0xfffffffeU);
@@ -62,6 +63,7 @@ int main() {
     std::vector<std::string> fields = row(&stats);
     assert(fields[4]=="uart" && fields[8]=="4" && fields[9]=="3");
     assert(fields[10]=="2" && fields[11]=="2" && fields[13]=="1" && fields[14]=="1");
+    assert(fields[12]=="1");
     assert(fields[15]=="150001" && fields[16]=="132" && fields[17]=="230");
     assert(fields[18]=="5" && fields[19].empty() && fields[20].empty());
     assert(fields[24]=="2" && fields[25]=="51" && fields[26]=="100" && fields[27]=="151" && fields[28]=="75.500");
