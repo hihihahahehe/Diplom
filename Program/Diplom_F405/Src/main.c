@@ -38,6 +38,7 @@
   */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "../Application/bench.h"
 #include "stm32f4xx_hal.h"
 #include "can.h"
 #include "crc.h"
@@ -100,39 +101,12 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  /* USER CODE BEGIN 2 */
-	
-	volatile uint32_t sysclk = HAL_RCC_GetSysClockFreq();
-	volatile uint32_t hclk   = HAL_RCC_GetHCLKFreq();
-	volatile uint32_t pclk1  = HAL_RCC_GetPCLK1Freq();
-	volatile uint32_t pclk2  = HAL_RCC_GetPCLK2Freq();
-
-  /* USER CODE END 2 */
-
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
+  MX_TIM2_Init();
+  if (HAL_TIM_Base_Start(&htim2) != HAL_OK)
+    _Error_Handler(__FILE__, __LINE__);
+  App_Init();
   while (1)
-  {
-
-  /* USER CODE END WHILE */
-
-  /* USER CODE BEGIN 3 */
-    HAL_GPIO_WritePin(LED_RED_GPIO_Port,
-                      LED_RED_Pin, GPIO_PIN_SET);
-
-    HAL_GPIO_WritePin(LED_GREEN_GPIO_Port,
-                      LED_GREEN_Pin, GPIO_PIN_RESET);
-
-    HAL_Delay(500);
-
-    HAL_GPIO_WritePin(LED_RED_GPIO_Port,
-                      LED_RED_Pin, GPIO_PIN_RESET);
-
-    HAL_GPIO_WritePin(LED_GREEN_GPIO_Port,
-                      LED_GREEN_Pin, GPIO_PIN_SET);
-
-    HAL_Delay(500);
-  }
+    App_Update();
   /* USER CODE END 3 */
 
 }
