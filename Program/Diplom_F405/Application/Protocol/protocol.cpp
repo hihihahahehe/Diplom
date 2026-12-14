@@ -11,7 +11,7 @@ extern "C" void board_handler_mark(int on);
 namespace {
 enum { Hello = 0xA0, Challenge, Confirm, Ready };
 enum { DataVersion = 1, Command = 1, Answer = 2, Header = 24 };
-const uint32_t CandidateUs = 2000000u, RequestUs = 100000u, InactiveUs = 60000000u;
+const uint32_t CandidateUs = 2000000u, RequestUs = 100000u;
 void put16(uint8_t *p, uint16_t v)
 {
     p[0] = (uint8_t)(v >> 8);
@@ -97,7 +97,7 @@ bool enabled(int profile)
 }
 
 Protocol::Protocol()
-    : role(Idle), profile(Unselected), timeout_count(0), handler_count(0),
+    : role(Idle), profile(Unselected), timeout_count(0), inactivity_timeout_us(60000000u), handler_count(0),
       next_id(0), completed_id(0), register_level(0)
 {
     close();
@@ -161,6 +161,18 @@ bool Protocol::install(const uint8_t *x)
     active_time = board_us();
     return true;
 }
+bool Protocol::set_inactivity_timeout(uint32_t seconds)
+{
+    // TIM2 is a 32-bit microsecond counter; cap the interval below one full wrap.
+    if (seconds < 1u || seconds > 3600u) return false;
+    inactivity_timeout_us = seconds * 1000000u;
+    return true;
+}
+uint32_t Protocol::inactivity_seconds() const
+{
+    if (!established || profile == Base) return 0;
+    return (board_us() - active_time) / 1000000u;
+}
 void Protocol::tick()
 {
     const uint32_t now = board_us();
@@ -172,7 +184,7 @@ void Protocol::tick()
         pending = false;
         ++timeout_count;
     }
-    if (established && profile != Base && now - active_time >= InactiveUs) {
+    if (established && profile != Base && now - active_time >= inactivity_timeout_us) {
         close();
         ++timeout_count;
     }

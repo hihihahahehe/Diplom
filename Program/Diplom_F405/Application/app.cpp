@@ -247,6 +247,8 @@ void app_status(AppStatus &out)
     out.handlers=protocol.handlers(); out.level=protocol.level();
     out.timeouts=localTimeouts+protocol.timeouts()-baselineTimeouts;
     out.errors=errors-baselineErrors; out.rejected=rejected-baselineReject;
+    out.inactivity_timeout_s=protocol.inactivity_timeout_seconds();
+    out.session_idle_s=protocol.inactivity_seconds();
 }
 void app_stats(LinkStats &out)
 {
@@ -285,7 +287,7 @@ int app_speed(uint32_t value)
     if (occupied()) return Busy;
     return selectLink(link,value);
 }
-int app_profile(int value)
+int app_profile_with_timeout(int value,uint32_t timeout_seconds)
 {
     if (value<Base || value>Ascon || role==Idle || role==Test) return Unsupported;
 #ifdef DIPLOM_BASE_ONLY
@@ -298,9 +300,27 @@ int app_profile(int value)
     if (value==Hmac) return Unsupported;
 #endif
     if (occupied()) return Busy;
+    const uint32_t previous_timeout=protocol.inactivity_timeout_seconds();
+    if (timeout_seconds && (value==Base || !protocol.set_inactivity_timeout(timeout_seconds)))
+        return Error;
     profile=value;
     // Reopen to flush pending transport bytes from the previous profile.
-    return selectLink(link,speed);
+    int result=selectLink(link,speed);
+    if (result!=Ok && timeout_seconds) protocol.set_inactivity_timeout(previous_timeout);
+    return result;
+}
+int app_profile(int value)
+{
+    return app_profile_with_timeout(value,0);
+}
+int app_session_timeout(uint32_t timeout_seconds)
+{
+    if (role==Idle || role==Test || profile==Unselected || profile==Base) return Unsupported;
+    if (benchmark_running()) return Busy;
+    // Apply the old deadline first: changing it must never revive an expired session.
+    protocol.tick();
+    if (!protocol.active() || protocol.handshaking() || protocol.waiting()) return Error;
+    return protocol.set_inactivity_timeout(timeout_seconds) ? Ok : Error;
 }
 int app_session_close()
 {
