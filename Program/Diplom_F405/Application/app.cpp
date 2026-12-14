@@ -319,6 +319,7 @@ int app_session_timeout(uint32_t timeout_seconds)
     if (benchmark_running()) return Busy;
     // Apply the old deadline first: changing it must never revive an expired session.
     protocol.tick();
+    if (!protocol.active() || protocol.handshaking() || protocol.waiting()) return Error;
     return protocol.set_inactivity_timeout(timeout_seconds) ? Ok : Error;
 }
 int app_session_close()
