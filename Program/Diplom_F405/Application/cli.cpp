@@ -141,7 +141,7 @@ void execute(int argc, char **argv) {
     uint32_t n=0, m=0;
     int index;
     if (argc==1 && eq(cmd,"help")) { help(); return; }
-    if (argc==1 && eq(cmd,"version")) { line("Diplom_F405 v0.2.0-rc.1"); return; }
+    if (argc==1 && eq(cmd,"version")) { line("Diplom_F405 v0.2.0-rc.2"); return; }
     if (argc==1 && eq(cmd,"info")) {
         line("STM32F405RGT6 HAL 1.3.1 Keil4 design HSE 8MHz SYSCLK 168MHz USART6 115200 8N1");
         return;
@@ -160,7 +160,7 @@ void execute(int argc, char **argv) {
     if (argc==2 && eq(cmd,"role") && (index=lookup(a,roles))>=0) { reply(app_role(index)); return; }
     if (argc==2 && eq(cmd,"interface") && (index=lookup(a,links))>=0) { reply(app_link(index)); return; }
     if (argc==2 && eq(cmd,"security") && (index=lookup(a,profiles))>0) { reply(app_profile(index)); return; }
-    if (argc==2 && eq(cmd,"speed") && number(a,UINT32_MAX,n)) { reply(app_speed(n)); return; }
+    if (argc==2 && eq(cmd,"speed") && number(a,0xFFFFFFFFUL,n)) { reply(app_speed(n)); return; }
     if (argc==2 && eq(cmd,"session") && eq(a,"new")) { reply(app_session_new()); return; }
     if (argc==2 && eq(cmd,"session") && eq(a,"close")) { reply(app_session_close()); return; }
     if (argc==3 && eq(cmd,"raw")) {

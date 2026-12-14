@@ -163,7 +163,7 @@ void benchmark_csv(BenchmarkEmit emit, const LinkStats *delta) {
     emit(",verify_count,verify_min_cycles,verify_max_cycles,verify_sum_cycles,verify_mean_cycles\r\n");
     if (!run.id) return;
     number(emit,run.id);
-    emit(",0.2.0-rc.1,"); emit(profiles[run.profile]);
+    emit(",0.2.0-rc.2,"); emit(profiles[run.profile]);
     emit(",sender,"); emit(links[run.link]);
     field(emit,run.speed); field(emit,4); field(emit,run.target); field(emit,run.attempted);
     field(emit,run.sent);

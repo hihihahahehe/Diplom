@@ -400,7 +400,7 @@ void App_Init(void)
     console_init();
     bootTime=board_us();
     indicators();
-    console_write("Diplom_F405 0.2.0-rc.1 ready; type help\r\n");
+    console_write("Diplom_F405 0.2.0-rc.2 ready; type help\r\n");
 }
 void App_Update(void)
 {
