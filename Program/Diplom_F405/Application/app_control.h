@@ -5,6 +5,7 @@
 struct AppStatus {
     int role, link, last_link, profile, raw, echo, active, handshaking, waiting, busy;
     uint32_t speed, handlers, accepted, timeouts, rejected, errors;
+    uint32_t inactivity_timeout_s, session_idle_s;
     uint16_t last_response_id;
     uint8_t level;
 };
@@ -15,6 +16,8 @@ int app_role(int role);
 int app_link(int link);
 int app_speed(uint32_t speed);
 int app_profile(int profile);
+int app_profile_with_timeout(int profile, uint32_t timeout_seconds);
+int app_session_timeout(uint32_t timeout_seconds);
 int app_session_new();
 int app_session_close();
 int app_level(unsigned channel, unsigned level);
