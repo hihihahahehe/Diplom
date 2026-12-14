@@ -43,7 +43,8 @@ void status(const AppStatus &state) {
     field(" speed=",state.speed); field(" session_active=",state.active);
     field(" handshaking=",state.handshaking); field(" pending=",state.waiting);
     field(" busy=",state.busy); field(" raw=",state.raw); field(" echo=",state.echo);
-    field(" level=",state.level); field(" handler_count=",state.handlers);
+    field(" level=",state.level); field(" idle_timeout_s=",state.inactivity_timeout_s);
+    field(" session_idle_s=",state.session_idle_s); field(" handler_count=",state.handlers);
     field(" accepted=",state.accepted); field(" last_response_id=",state.last_response_id); line("");
 }
 void stats(const AppStatus &state) {
@@ -93,7 +94,7 @@ void help() {
 #if !defined(DIPLOM_BASE_ONLY) && !defined(DIPLOM_NO_ASCON)
     console_write("|ascon");
 #endif
-    line(" | speed <bits/s> | session new|status|close");
+    line(" [idle_timeout_s for hmac/ascon] | speed <bits/s> | session new|status|close|timeout <idle_timeout_s>");
     line("led red|green on|off | raw mode|echo on|off | raw send <hex>");
     line("set_level 0 <0..100> | stats [clear] | export csv");
     line("test count <1..1000000> | test start|stop|status");
@@ -159,8 +160,19 @@ void execute(int argc, char **argv) {
     }
     if (argc==2 && eq(cmd,"role") && (index=lookup(a,roles))>=0) { reply(app_role(index)); return; }
     if (argc==2 && eq(cmd,"interface") && (index=lookup(a,links))>=0) { reply(app_link(index)); return; }
-    if (argc==2 && eq(cmd,"security") && (index=lookup(a,profiles))>0) { reply(app_profile(index)); return; }
+    if ((argc==2 || argc==3) && eq(cmd,"security") && (index=lookup(a,profiles))>0) {
+        uint32_t timeout=0;
+        if (argc==3) {
+            if (index==Base || !number(b,3600,n) || n==0) { reply(Error); return; }
+            timeout=n;
+        }
+        reply(argc==3 ? app_profile_with_timeout(index,timeout) : app_profile(index));
+        return;
+    }
     if (argc==2 && eq(cmd,"speed") && number(a,0xFFFFFFFFUL,n)) { reply(app_speed(n)); return; }
+    if (argc==3 && eq(cmd,"session") && eq(a,"timeout") && number(b,3600,n) && n>0) {
+        reply(app_session_timeout(n)); return;
+    }
     if (argc==2 && eq(cmd,"session") && eq(a,"new")) { reply(app_session_new()); return; }
     if (argc==2 && eq(cmd,"session") && eq(a,"close")) { reply(app_session_close()); return; }
     if (argc==3 && eq(cmd,"raw")) {

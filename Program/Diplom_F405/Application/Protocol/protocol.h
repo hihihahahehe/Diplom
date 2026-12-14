@@ -15,6 +15,9 @@ public:
     // in and out must be separate, caller-owned packets.
     int receive(const Packet &in, Packet &out);
     void tick();
+    bool set_inactivity_timeout(uint32_t seconds);
+    uint32_t inactivity_timeout_seconds() const { return inactivity_timeout_us / 1000000u; }
+    uint32_t inactivity_seconds() const;
     void cancel_request() { pending = false; }
     bool active() const { return established; }
     bool waiting() const { return pending; }
@@ -30,7 +33,7 @@ private:
     Phase phase;
     bool established, pending, rx_seen;
     uint64_t tx_next, rx_high;
-    uint32_t active_time, candidate_time, request_time, timeout_count;
+    uint32_t active_time, candidate_time, request_time, timeout_count, inactivity_timeout_us;
     uint32_t handler_count;
     uint32_t next_id;
     uint16_t pending_id, completed_id;

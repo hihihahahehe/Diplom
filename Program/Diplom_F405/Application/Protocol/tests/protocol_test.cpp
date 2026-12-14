@@ -33,6 +33,39 @@ static void establish(Protocol &a, Protocol &b, Packet &confirm)
     assert(b.receive(confirm, copy) == Ok && !memcmp(copy.bytes, ready.bytes, 77));
     assert(a.receive(ready, copy) == Ok && a.active() && !copy.size);
 }
+#if !defined(DIPLOM_BASE_ONLY) && !defined(DIPLOM_NO_ASCON)
+static void configured_inactivity_timeout()
+{
+    Protocol a, b;
+    a.configure(Sender, Ascon);
+    b.configure(Receiver, Ascon);
+    Packet confirm;
+    establish(a, b, confirm);
+    assert(a.inactivity_timeout_seconds() == 60u);
+    assert(b.inactivity_timeout_seconds() == 60u);
+    assert(!a.set_inactivity_timeout(0));
+    assert(!a.set_inactivity_timeout(3601));
+
+    // Change the timeout on an established session without resetting its idle age.
+    clock_us += 50000000u;
+    a.tick();
+    b.tick();
+    assert(a.active() && b.active());
+    assert(a.set_inactivity_timeout(3600u));
+    assert(b.set_inactivity_timeout(3600u));
+    assert(a.inactivity_seconds() >= 50u);
+
+    clock_us += 3549000000u;
+    a.tick();
+    b.tick();
+    assert(a.active() && b.active());
+    clock_us += 1000000u;
+    a.tick();
+    b.tick();
+    assert(!a.active() && !b.active());
+}
+#endif
+
 static void exchange(int profile)
 {
     Protocol a, b;
@@ -119,6 +152,9 @@ static void exchange(int profile)
 }
 int main()
 {
+#if !defined(DIPLOM_BASE_ONLY) && !defined(DIPLOM_NO_ASCON)
+    configured_inactivity_timeout();
+#endif
     assert(protocol_selftest(Base) == Ok);
     exchange(Base);
 #if !defined(DIPLOM_BASE_ONLY) && !defined(DIPLOM_ASCON_ONLY)
