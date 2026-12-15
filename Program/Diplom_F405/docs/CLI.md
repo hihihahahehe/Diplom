@@ -33,3 +33,7 @@ J4 контакт 3 (TX платы, PC6) соединить с RX адаптер
 ```sh
 c++ -std=c++98 -Wall -Wextra -Werror -pedantic tests/cli_test.cpp -o /tmp/f405-cli && /tmp/f405-cli
 ```
+
+## Пассивный UART на плате C
+
+`role monitor`, `interface uart`, затем `monitor start raw` или `monitor start cobs`. После прогона доступны `monitor stop`, `monitor status`, `monitor export`, `monitor summary` и `monitor clear`. Эти команды используют отдельную статистику. Команды A/B и `export csv` сохраняют свой формат. [Распиновка, ограничения и порядок приемки](BOARD_C.md)
