@@ -33,6 +33,56 @@ unsigned partial;
 uint32_t started_us, rx_started_us, limit_us;
 LinkStats totals;
 
+const uint32_t receive_errors = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
+MonitorStats monitor;
+volatile bool monitoring;
+volatile bool monitor_selected;
+uint32_t monitor_times[MonitorCapacity];
+uint8_t monitor_bytes[MonitorCapacity];
+unsigned monitor_length, monitor_remaining;
+bool monitor_resync;
+
+void monitor_receive(USART_TypeDef *u, uint32_t sr) {
+    if (!(sr & (USART_SR_RXNE | receive_errors))) return;
+    const uint32_t timestamp = board_us();
+    const uint8_t byte = static_cast<uint8_t>(u->DR);
+    if (sr & receive_errors) {
+        ++monitor.uart_errors;
+        if (sr & USART_SR_ORE) ++monitor.overruns;
+        monitor_resync = true;
+        monitor_length = monitor_remaining = 0;
+        return;
+    }
+
+    ++monitor.bytes;
+    if (monitor.stored < MonitorCapacity) {
+        unsigned i = monitor.stored++;
+        monitor_times[i] = timestamp;
+        monitor_bytes[i] = byte;
+    } else {
+        ++monitor.dropped;
+    }
+
+    if (!monitor.cobs) return;
+    if (!byte) {
+        if (!monitor_resync && monitor_length) {
+            if (monitor_length >= 2 && !monitor_remaining) ++monitor.frames;
+            else ++monitor.framing_errors;
+        }
+        monitor_resync = false;
+        monitor_length = monitor_remaining = 0;
+        return;
+    }
+    if (monitor_resync) return;
+    if (++monitor_length > framing::MaxEncoded) {
+        ++monitor.framing_errors;
+        monitor_resync = true;
+        return;
+    }
+    if (monitor_remaining) --monitor_remaining;
+    else monitor_remaining = byte - 1U;
+}
+
 void direction(bool tx) {
     if (active == &huart3)
         HAL_GPIO_WritePin(RS485_DIR_GPIO_Port,RS485_DIR_Pin,
@@ -57,11 +107,10 @@ bool configure(UART_HandleTypeDef &h, USART_TypeDef *u, uint32_t speed, bool pas
 }
 
 void receive(USART_TypeDef *u, uint32_t sr, Input &input) {
-    const uint32_t bad = USART_SR_ORE | USART_SR_FE | USART_SR_NE | USART_SR_PE;
-    if (!(sr & (USART_SR_RXNE | bad))) return;
+    if (!(sr & (USART_SR_RXNE | receive_errors))) return;
     // The F405 clears RXNE/errors on the SR, DR read sequence.
     const uint8_t byte = static_cast<uint8_t>(u->DR);
-    if ((sr & bad) || !input.ring.push(byte)) {
+    if ((sr & receive_errors) || !input.ring.push(byte)) {
         ++input.errors;
         input.lost = true;
     }
@@ -98,6 +147,11 @@ void serial_irq(unsigned port) {
     if (!active || (active == &huart2 ? port != 2 : port != 3)) return;
     USART_TypeDef *u = active->Instance;
     const uint32_t sr = u->SR;
+    if (monitor_selected) {
+        if (monitoring) monitor_receive(u,sr);
+        else if (sr & (USART_SR_RXNE | receive_errors)) (void)u->DR;
+        return;
+    }
     receive(u,sr,link_rx);
     if (!sending) return;
     if ((sr & USART_SR_TXE) && (u->CR1 & USART_CR1_TXEIE)) {
@@ -146,6 +200,7 @@ int serial_open(int link, int role, uint32_t speed) {
     if (speed < 9600 || speed > 1000000) return Unsupported;
     active = link == Uart ? &huart2 : &huart3;
     current_role = role;
+    monitor_selected = false;
     raw = discard = sending = false;
     partial = 0;
     memset(&totals,0,sizeof(totals));
@@ -168,6 +223,7 @@ void serial_close(void) {
     {
         IrqGuard guard;
         active->Instance->CR1 &= ~USART_CR1_RXNEIE;
+        if (monitoring) { monitor.stopped_us = board_us(); monitoring = false; }
         end_tx();
         reset_rx(link_rx);
     }
@@ -180,7 +236,7 @@ void serial_close(void) {
 int serial_set_raw(int enabled) {
     if (!active) return Unsupported;
     IrqGuard guard;
-    if (sending) return Busy;
+    if (sending || monitoring) return Busy;
     if (raw != (enabled != 0)) {
         raw = enabled != 0;
         partial = 0;
@@ -190,7 +246,7 @@ int serial_set_raw(int enabled) {
     return Ok;
 }
 
-int serial_busy(void) { return active && sending; }
+int serial_busy(void) { return active && (sending || monitoring); }
 
 int serial_send(const Packet *p) {
     if (!active || current_role == Test) return Unsupported;
@@ -212,6 +268,7 @@ int serial_send(const Packet *p) {
 int serial_poll(Packet *p) {
     if (!active || !p) return Error;
     p->size = 0;
+    if (monitoring) return Empty;
     if (sending && board_us() - started_us >= limit_us) {
         IrqGuard guard;
         if (sending) { end_tx(); ++totals.timeouts; return Timeout; }
@@ -263,4 +320,51 @@ void serial_stats(LinkStats *s) {
     IrqGuard guard;
     *s = totals;
     s->errors += link_rx.errors;
+}
+
+unsigned console_tx_space(void) {
+    IrqGuard guard;
+    return diag_tx.free_space();
+}
+
+int serial_monitor_start(int cobs) {
+    IrqGuard guard;
+    if (active != &huart2 || current_role != Test) return Unsupported;
+    if (monitoring || sending) return Busy;
+    memset(&monitor,0,sizeof(monitor));
+    reset_rx(link_rx);
+    partial = 0;
+    discard = false;
+    monitor_length = monitor_remaining = 0;
+    monitor_resync = false;
+    monitor.cobs = cobs != 0;
+    monitor.started_us = board_us();
+    monitor_selected = true;
+    monitoring = true;
+    return Ok;
+}
+int serial_monitor_stop(void) {
+    IrqGuard guard;
+    if (!monitoring) return Error;
+    monitor.stopped_us = board_us();
+    monitoring = false;
+    return Ok;
+}
+int serial_monitor_clear(void) {
+    IrqGuard guard;
+    if (monitoring) return Busy;
+    memset(&monitor,0,sizeof(monitor));
+    return Ok;
+}
+void serial_monitor_stats(MonitorStats *stats) {
+    IrqGuard guard;
+    *stats = monitor;
+    stats->running = monitoring;
+}
+int serial_monitor_sample(unsigned index, uint32_t *timestamp, uint8_t *byte) {
+    if (monitoring) return Busy;
+    if (index >= monitor.stored) return Empty;
+    *timestamp = monitor_times[index];
+    *byte = monitor_bytes[index];
+    return Ok;
 }

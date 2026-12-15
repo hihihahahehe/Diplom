@@ -68,6 +68,37 @@ int main() {
     serial_close();
     assert(serial_open(Uart,Test,57600)==Ok && huart2.Init.Mode==UART_MODE_RX);
     assert(serial_send(&input)==Unsupported);
+    assert(serial_monitor_start(1)==Ok && serial_busy());
+    assert(serial_monitor_clear()==Busy && serial_set_raw(1)==Busy);
+    now_us=0xffffffffU;
+    for (unsigned i=0;i<used;++i) {
+        rx(u2,2,static_cast<uint8_t>(i==0 ? 2 : i==used-1 ? 0 : 1));
+        ++now_us;
+    }
+    rx(u2,2,4); rx(u2,2,0); // A code that runs past the delimiter.
+    rx(u2,2,0,USART_SR_ORE | USART_SR_RXNE);
+    rx(u2,2,0); // Restore the COBS boundary after the overrun.
+    for (unsigned i=0;i<MonitorCapacity;++i) rx(u2,2,0);
+    MonitorStats monitor;
+    serial_monitor_stats(&monitor);
+    assert(monitor.running && monitor.frames==1 && monitor.framing_errors==1);
+    assert(monitor.uart_errors==1 && monitor.overruns==1 && monitor.dropped==used+3);
+    assert(serial_poll(&result)==Empty && serial_send(&input)==Unsupported);
+    assert(!(u2.CR1 & (USART_CR1_TXEIE | USART_CR1_TCIE)));
+    assert(serial_monitor_stop()==Ok && !serial_busy());
+    uint32_t timestamp;
+    uint8_t sample;
+    assert(serial_monitor_sample(0,&timestamp,&sample)==Ok && timestamp==0xffffffffU && sample==2);
+    assert(serial_monitor_sample(1,&timestamp,&sample)==Ok && timestamp==0 && sample==1);
+    rx(u2,2,0x55);
+    serial_monitor_stats(&monitor);
+    assert(!monitor.running && monitor.bytes==MonitorCapacity+used+3);
+    assert(serial_monitor_start(0)==Ok);
+    rx(u2,2,0); rx(u2,2,0xff);
+    assert(serial_monitor_stop()==Ok);
+    serial_monitor_stats(&monitor);
+    assert(!monitor.cobs && monitor.bytes==2 && !monitor.frames);
+    assert(serial_monitor_clear()==Ok);
     serial_close();
     fail_init=true;
     assert(serial_open(Rs485,Receiver,115200)==Error && !de);

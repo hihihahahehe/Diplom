@@ -66,6 +66,41 @@ void stats(const AppStatus &state) {
         field(" fifo_overruns=",d.fifo_overruns); field(" last_esr=",d.last_esr); line("");
     }
 }
+void monitor_status() {
+    MonitorStats m;
+    serial_monitor_stats(&m);
+    field("monitor_active=",m.running); field(" cobs=",m.cobs);
+    field(" started_us=",m.started_us); field(" stopped_us=",m.stopped_us);
+    field(" bytes=",m.bytes); field(" cobs_frames=",m.frames);
+    field(" framing_errors=",m.framing_errors); field(" uart_errors=",m.uart_errors);
+    field(" overruns=",m.overruns); field(" stored=",m.stored);
+    field(" capture_dropped=",m.dropped); line("");
+}
+void monitor_export() {
+    MonitorStats m;
+    serial_monitor_stats(&m);
+    // One foreground writer. Reserve space for the whole report before enqueuing it.
+    if (m.running || console_tx_space()<32U+19U*m.stored) { reply(Busy); return; }
+    static const char digits[]="0123456789ABCDEF";
+    line("index,timestamp_us,byte_hex");
+    for (unsigned i=0;i<m.stored;++i) {
+        uint32_t timestamp;
+        uint8_t byte;
+        if (serial_monitor_sample(i,&timestamp,&byte)!=Ok) { reply(Error); return; }
+        char hex[]={digits[byte>>4],digits[byte&15],0};
+        field("",i); field(",",timestamp); console_write(","); line(hex);
+    }
+}
+void monitor_summary() {
+    MonitorStats m;
+    serial_monitor_stats(&m);
+    if (m.running || console_tx_space()<256U) { reply(Busy); return; }
+    line("cobs,started_us,stopped_us,bytes,cobs_frames,framing_errors,uart_errors,overruns,stored,capture_dropped");
+    field("",m.cobs); field(",",m.started_us); field(",",m.stopped_us);
+    field(",",m.bytes); field(",",m.frames); field(",",m.framing_errors);
+    field(",",m.uart_errors); field(",",m.overruns); field(",",m.stored);
+    field(",",m.dropped); line("");
+}
 int nibble(char ch) {
     if (ch>='0' && ch<='9') return ch-'0';
     if (ch>='a' && ch<='f') return ch-'a'+10;
@@ -96,7 +131,8 @@ void help() {
     line(" | speed <bits/s> | session new|status|close");
     line("led red|green on|off | raw mode|echo on|off | raw send <hex>");
     line("set_level 0 <0..100> | stats [clear] | export csv");
-    line("test count <1..1000000> | test start|stop|status");
+    line("role monitor (UART RX) | monitor start raw|cobs | monitor stop|status|clear");
+    line("monitor export|summary | test count <1..1000000> | test start|stop|status");
 #ifdef DIPLOM_BASE_ONLY
     line("selftest [all|timer|protocol|can-loopback]");
 #else
@@ -156,6 +192,17 @@ void execute(int argc, char **argv) {
     if (argc<=2 && eq(cmd,"selftest")) { selftest(argc==1?"all":a,state); return; }
     if (argc==3 && eq(cmd,"led") && (eq(a,"red") || eq(a,"green")) && (eq(b,"on") || eq(b,"off"))) {
         app_led(eq(a,"green"),eq(b,"on")); reply(Ok); return;
+    }
+    if (argc==2 && eq(cmd,"role") && eq(a,"monitor")) { reply(app_role(Test)); return; }
+    if (argc==3 && eq(cmd,"monitor") && eq(a,"start") && (eq(b,"raw") || eq(b,"cobs"))) {
+        reply(serial_monitor_start(eq(b,"cobs"))); return;
+    }
+    if (argc==2 && eq(cmd,"monitor")) {
+        if (eq(a,"stop")) { reply(serial_monitor_stop()); return; }
+        if (eq(a,"clear")) { reply(serial_monitor_clear()); return; }
+        if (eq(a,"status")) { monitor_status(); return; }
+        if (eq(a,"export")) { monitor_export(); return; }
+        if (eq(a,"summary")) { monitor_summary(); return; }
     }
     if (argc==2 && eq(cmd,"role") && (index=lookup(a,roles))>=0) { reply(app_role(index)); return; }
     if (argc==2 && eq(cmd,"interface") && (index=lookup(a,links))>=0) { reply(app_link(index)); return; }
