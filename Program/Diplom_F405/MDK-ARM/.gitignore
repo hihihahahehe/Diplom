@@ -1,0 +1,9 @@
+/Build_*/
+/Diplom_F405/
+*.uvgui*
+*.uvguix*
+*.uvoptx
+*.uvprojx
+*.dep
+*.lst
+*.bak
